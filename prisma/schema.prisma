@@ -1,0 +1,31 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+// 2. 配置 Prisma Client (这是正确的版本)
+generator client {
+  provider = "prisma-client-js"
+  // 我们删除了 'output' 行
+  // 当没有 'output' 行时，Prisma 会 
+  // 自动、正确地生成到 node_modules/@prisma/client
+}
+
+// (放在 generator client { ... } 块的下面) 
+
+// 3. 定义我们的数据模型
+model ActivityCache {
+  id        Int      @id @default(autoincrement()) // 唯一的 ID
+  username  String   @unique // 用户名，设为 "unique" 保证不重复
+  data      Json     // 存 JSON 数据
+  createdAt DateTime @default(now()) // 自动记录创建时间
+}
+
+
+
+// 1. 配置数据源 (告诉 Prisma 我们用 SQLite)
+datasource db {
+  provider = "sqlite" // <--- 告诉它我们用 SQLite
+  url      = "file:./dev.db" // 告诉它数据库就是一个名为 dev.db 的文件
+}
