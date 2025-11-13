@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GitHub 活动查询器</title>
+  <title>GitHub 活动查询系统</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -11,7 +11,7 @@
       background-color: #f6f8fa;
     }
     h1 { color: #24292e; }
-    input {
+    input[type="text"], input[type="number"] {
       padding: 8px;
       font-size: 16px;
       border-radius: 6px;
@@ -39,75 +39,134 @@
       margin-top: 20px;
       min-height: 100px;
     }
+    /* (新) 过滤器样式 */
+    .filters {
+      background-color: #fdfdfd;
+      border: 1px solid #e1e4e8;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 15px;
+    }
+    fieldset {
+      border: 1px solid #d1d5da;
+      border-radius: 6px;
+      padding: 10px;
+    }
+    fieldset label {
+      margin-right: 15px;
+    }
   </style>
 </head>
 <body>
 
   <h1>GitHub 活动查询系统</h1>
-
+  
   <input type="text" id="username-input" placeholder="输入 GitHub 用户名...">
   <button id="search-button">查询</button>
+  
+  <div class="filters">
+    <div>
+      <label for="hours-input">显示最近: </label>
+      <input type="number" id="hours-input" placeholder="24" style="width: 60px;">
+      <label for="hours-input">小时内的活动</label>
+    </div>
 
+    <fieldset id="type-filters" style="margin-top: 10px;">
+      <legend>要显示的事件类型:</legend>
+      <input type="checkbox" id="type-push" value="PushEvent" checked>
+      <label for="type-push">推送 (Push)</label>
+      
+      <input type="checkbox" id="type-create" value="CreateEvent" checked>
+      <label for="type-create">创建 (Create)</label>
+      
+      <input type="checkbox" id="type-watch" value="WatchEvent" checked>
+      <label for="type-watch">收藏 (Watch/Star)</label>
+      
+      <input type="checkbox" id="type-issues" value="IssuesEvent" checked>
+      <label for="type-issues">问题 (Issues)</label>
+    </fieldset>
+  </div>
+  
   <p id="status">在这里等待您的输入...</p>
-
   <pre id="results-container">查询结果将显示在这里。</pre>
 
 
   <script>
+    // (重大更新) JavaScript 逻辑
     const inputField = document.getElementById('username-input');
     const searchButton = document.getElementById('search-button');
     const statusText = document.getElementById('status');
     const resultsContainer = document.getElementById('results-container');
+    
+    // (新) 获取过滤器元素
+    const hoursInput = document.getElementById('hours-input');
+    const typeFilters = document.getElementById('type-filters');
 
     searchButton.addEventListener('click', handleSearch);
-
-
     inputField.addEventListener('keyup', (event) => {
-      if (event.key === 'Enter') {
-        handleSearch();
-      }
+      if (event.key === 'Enter') handleSearch();
     });
 
-
     async function handleSearch() {
-      // 1. 获取用户在输入框里打了什么字
       const username = inputField.value.trim();
-
       if (!username) {
         alert('请输入一个用户名！');
         return;
       }
-
-      // 2. 更新 UI，告诉用户 "正在加载"
+      
       statusText.textContent = `正在为 ${username} 查询...`;
-      resultsContainer.textContent = ''; // 清空上次结果
+      resultsContainer.textContent = '';
+
+      // --- (新) 步骤 1: 收集所有过滤器值 ---
+      
+      // 1a. 获取小时
+      const hours = hoursInput.value.trim();
+
+      // 1b. 获取所有被勾选的复选框
+      const selectedTypes = [];
+      typeFilters.querySelectorAll('input[type="checkbox"]:checked').forEach(checkbox => {
+        selectedTypes.push(checkbox.value);
+      });
+      // 转换成 "PushEvent,CreateEvent,..." 字符串
+      const typesString = selectedTypes.join(',');
+
+      // --- (新) 步骤 2: 构建带 Query 参数的 URL ---
+      // 这是现代浏览器中构建 URL 参数的标准方法
+      const queryParams = new URLSearchParams();
+      
+      if (hours) {
+        queryParams.append('hours', hours);
+      }
+      if (typesString) {
+        queryParams.append('types', typesString);
+      }
+      
+      // 最终 URL: http://.../api/activity/user?hours=24&types=PushEvent,CreateEvent
+      const fullUrl = `http://localhost:3000/api/activity/${username}?${queryParams.toString()}`;
+
+      console.log(`[Frontend] 正在请求: ${fullUrl}`);
 
       try {
-        // 3. 这就是前端的 'fetch'！
-        // 它正在调用3000 端口运行的后端 API
-        const response = await fetch(`http://localhost:3000/api/activity/${username}`);
-
+        // 步骤 3: fetch (现在使用我们带参数的新 URL)
+        const response = await fetch(fullUrl);
         const result = await response.json();
 
         if (!result.success) {
-          // 如果后端（ API）返回了一个错误，就抛出它
           throw new Error(result.message);
         }
 
-        // 4. 成功拿到了数据
+        // 步骤 4: 显示 (和之前一样，但现在 source 更重要了)
         statusText.textContent = `查询成功！(数据来源: ${result.source})`;
 
         if (result.data.length === 0) {
-          resultsContainer.textContent = "未找到该用户的近期公开活动。";
+          resultsContainer.textContent = "根据您的过滤条件，未找到任何活动。";
           return;
         }
 
-        // 把 data 数组 (["...","..."]) 转换成用换行符分隔的字符串
         const formattedData = result.data.map(line => `- ${line}`).join('\n');
         resultsContainer.textContent = formattedData;
 
       } catch (error) {
-        // 5. 捕获任何错误 (API 404, 网络中断, ...)
         console.error('查询失败:', error);
         statusText.textContent = '查询失败!';
         resultsContainer.textContent = `错误: ${error.message}`;
