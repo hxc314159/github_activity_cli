@@ -79,7 +79,7 @@ async function main() {
         //   case "ForkEvent":
         //     if
           
-          // 我们可以添加更多事件类型...
+          // 可以添加更多事件类型...
           // case "PullRequestEvent":
           //   if (event.payload.action === "opened") {
           //     output = `Opened a Pull Request in ${repoName}`;
@@ -88,11 +88,11 @@ async function main() {
   
           default:
             console.log(`--undefined event: ${Type}`);
-            // 如果是我们不关心的事件类型，就跳过
+            // 如果是不关心的事件类型，就跳过
             break;
         }
   
-        // 如果 output 不是空字符串（意味着我们处理了它），就打印出来
+        // 如果 output 不是空字符串（意味着处理了它），就打印出来
         if (output) {
           console.log(`- ${output}`);
         }

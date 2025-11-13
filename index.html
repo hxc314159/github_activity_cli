@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GitHub 活动查询器</title>
   <style>
-    /* 一些简单的样式，让它不那么丑 */
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       margin: 20px;
@@ -32,7 +31,6 @@
       font-style: italic;
       color: #586069;
     }
-    /* 用 pre 标签来显示结果，可以保持换行 */
     #results-container {
       background-color: #ffffff;
       border: 1px solid #dfe1e5;
@@ -56,23 +54,21 @@
 
 
   <script>
-    // 获取我们需要的 HTML 元素
     const inputField = document.getElementById('username-input');
     const searchButton = document.getElementById('search-button');
     const statusText = document.getElementById('status');
     const resultsContainer = document.getElementById('results-container');
 
-    // 绑定一个"点击"事件监听器到按钮上
     searchButton.addEventListener('click', handleSearch);
 
-    // 当用户按回车键时也触发
+
     inputField.addEventListener('keyup', (event) => {
       if (event.key === 'Enter') {
         handleSearch();
       }
     });
 
-    // 这是核心 "点单" 函数
+
     async function handleSearch() {
       // 1. 获取用户在输入框里打了什么字
       const username = inputField.value.trim();
@@ -88,17 +84,17 @@
 
       try {
         // 3. 这就是前端的 'fetch'！
-        // 它正在调用你那个在 3000 端口运行的后端 API
+        // 它正在调用3000 端口运行的后端 API
         const response = await fetch(`http://localhost:3000/api/activity/${username}`);
 
         const result = await response.json();
 
         if (!result.success) {
-          // 如果后端（我们的 API）返回了一个错误，就抛出它
+          // 如果后端（ API）返回了一个错误，就抛出它
           throw new Error(result.message);
         }
 
-        // 4. 成功！我们拿到了数据
+        // 4. 成功拿到了数据
         statusText.textContent = `查询成功！(数据来源: ${result.source})`;
 
         if (result.data.length === 0) {

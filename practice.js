@@ -27,3 +27,7 @@ generator client {
     provider = "postgresql"
     url      = env("DATABASE_URL")
   }
+
+一吔八一
+
+export https_proxy="socks5://192.168.80.0:10808"

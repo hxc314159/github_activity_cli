@@ -33,9 +33,9 @@ async function getGitHubActivityFromAPI(username) {
     }
     const events = await response.json();
     
-    // 我们将把原始的 JSON 数组直接存入数据库
-    // Prisma 的 Json 类型可以帮我们处理
-    return events; // <--- 注意：我们返回原始 events
+    // 把原始的 JSON 数组直接存入数据库
+    // Prisma 的 Json 类型可以处理
+    return events; // <--- 注意：返回原始 events
 
   } catch (error) {
     console.error("GitHub API 抓取失败:", error.message);
@@ -44,7 +44,7 @@ async function getGitHubActivityFromAPI(username) {
 }
 
 // ------------------------------------
-// 步骤 5: 格式化逻辑 (我们把它单独拿出来)
+// 步骤 5: 格式化逻辑 (把它单独拿出来)
 // ------------------------------------
 function formatEvents(events) {
   const formattedActivities = [];
@@ -65,7 +65,7 @@ function formatEvents(events) {
       case "WatchEvent":
         if (event.payload.action === "started") output = `Starred ${repoName}`;
         break;
-      // ... 在这里添加你其他的 case ...
+      // ... 在这里添加其他的 case ...
     }
     if (output) formattedActivities.push(output);
   });
@@ -73,7 +73,7 @@ function formatEvents(events) {
 }
 
 // ------------------------------------
-// 步骤 6: 定义我们的 API 路由 (已集成 Prisma)
+// 步骤 6: 定义 API 路由 (已集成 Prisma)
 // ------------------------------------
 app.get('/api/activity/:username', async (req, res) => {
   try {
@@ -81,14 +81,14 @@ app.get('/api/activity/:username', async (req, res) => {
     console.log(`收到请求：正在为 ${username} 获取活动...`);
 
     // 1. 检查缓存 (用 Prisma!)
-    // "管家，请去 ActivityCache 货架，找一个 username 匹配的"
+    // "管家去 ActivityCache 货架，找一个 username 匹配的"
     const cachedData = await prisma.activityCache.findUnique({
       where: {
         username: username,
       }
     });
 
-    // (我们还可以加一个时间戳检查，比如 10 分钟内才算有效，但现在先简化)
+    // (还可以加一个时间戳检查，比如 10 分钟内才算有效，但现在先简化)
     if (cachedData) {
       console.log(`命中缓存: ${username}`);
       // 从缓存中取出原始 JSON 数据并格式化
@@ -111,7 +111,7 @@ app.get('/api/activity/:username', async (req, res) => {
     const rawEvents = await getGitHubActivityFromAPI(username);
 
     // 3. 存入缓存 (用 Prisma!)
-    // "管家，请在 ActivityCache 货架上，创建一个新条目"
+    // "管家 ActivityCache 货架上，创建一个新条目"
     await prisma.activityCache.create({
       data: {
         username: username,
